@@ -1,0 +1,17 @@
+/* Archivo 2: manifest.json */
+{
+  "name": "MotoMant Control de Revisiones",
+  "short_name": "MotoMant",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme-color": "#4f46e5",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3198/3198336.png",
+      "sizes": "512px",
+      "type": "image/png"
+    }
+  ]
+}

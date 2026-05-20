@@ -1,0 +1,192 @@
+<!-- Archivo 1: index.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MotoMant - Control de Revisiones</title>
+    <!-- Enlace al Manifiesto para que sea instalable -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <!-- Tailwind CSS para diseño -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col justify-between">
+
+    <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-50 shadow-md">
+        <div class="max-w-xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 font-black text-xl text-indigo-400 tracking-wider">
+                <i data-lucide="bike" class="w-6 h-6"></i>
+                <span>MOTO<span class="text-white">MANT</span></span>
+            </div>
+            <!-- Botón de instalación dinámico -->
+            <button id="btnInstalar" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1 transition-all">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Instalar App
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-xl mx-auto w-full px-4 py-6 flex-1">
+        <!-- Formulario principal -->
+        <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl mb-6">
+            <h2 class="text-lg font-bold mb-4 text-slate-200 flex items-center gap-2">
+                <i data-lucide="wrench" class="text-indigo-400 w-5 h-5"></i> Consultar Mantenimiento
+            </h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Marca de la Moto</label>
+                    <select id="marca" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500">
+                        <option value="honda">Honda</option>
+                        <option value="yamaha">Yamaha</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Modelo</label>
+                    <select id="modelo" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500">
+                        <!-- Se llena dinámicamente con JS -->
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Kilómetros Actuales</label>
+                    <input type="number" id="km" placeholder="Ej: 14500" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <button id="btnCalcular" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 mt-2">
+                    Calcular Revisión <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel de Resultados (Oculto al inicio) -->
+        <div id="resultado" class="hidden space-y-4">
+            <div class="bg-indigo-950/40 border border-indigo-800/60 p-4 rounded-xl flex items-center gap-3">
+                <div class="p-2 bg-indigo-500/20 text-indigo-400 rounded-lg" id="resIcono"></div>
+                <div>
+                    <h3 class="font-bold text-slate-200" id="resTitulo">Revisión Recomendada</h3>
+                    <p class="text-xs text-indigo-300" id="resSubtitulo"></p>
+                </div>
+            </div>
+
+            <!-- Listado de tareas -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+                <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Tareas a realizar:</h3>
+                <ul class="space-y-3" id="listaTareas">
+                    <!-- Dinámico -->
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-500">
+        <p>MotoMant PWA &copy; 2026 - Actualizaciones automáticas activas</p>
+    </footer>
+
+    <script>
+        // Inicializar iconos
+        lucide.createIcons();
+
+        // Base de datos de modelos y lógica de mantenimiento
+        const datosMotos = {
+            honda: ["CB650R", "Africa Twin 1100", "PCX 125"],
+            yamaha: ["MT-07", "TMAX 560", "NMAX 125"]
+        };
+
+        const marcaSelect = document.getElementById('marca');
+        const modeloSelect = document.getElementById('modelo');
+        
+        function actualizarModelos() {
+            const marca = marcaSelect.value;
+            modeloSelect.innerHTML = '';
+            datosMotos[marca].forEach(mod => {
+                const opt = document.createElement('option');
+                opt.value = mod.toLowerCase().replace(/ /g, '-');
+                opt.textContent = mod;
+                modeloSelect.appendChild(opt);
+            });
+        }
+        marcaSelect.addEventListener('change', actualizarModelos);
+        actualizarModelos(); // Carga inicial
+
+        // Cálculo de mantenimiento predictivo simplificado
+        document.getElementById('btnCalcular').addEventListener('click', () => {
+            const km = parseInt(document.getElementById('km').value) || 0;
+            const resultadoDiv = document.getElementById('resultado');
+            const lista = document.getElementById('listaTareas');
+            
+            resultadoDiv.classList.remove('hidden');
+            lista.innerHTML = '';
+
+            let tipo = "";
+            let tareas = [];
+
+            if (km === 0) {
+                tipo = "Kilometraje Inválido";
+                tareas = ["Por favor, introduce los kilómetros actuales de tu motocicleta."];
+            } else if (km < 1000) {
+                tipo = "Rodaje Inicial";
+                tareas = ["Revisión de cortesía", "Verificar apriete de tornillería general", "Controlar tensión de cadena"];
+            } else if (km % 24000 === 0 || (km > 23500 && km % 24000 <= 500)) {
+                tipo = "Revisión Mayor Crítica";
+                tareas = ["Cambio de Aceite de Motor y Filtro", "Reglaje de Válvulas (Holgura)", "Sustitución de Bujías", "Sustitución de Filtro de Aire", "Cambio de Líquido de Frenos", "Inspección de Kit de Arrastre"];
+            } else if (km % 12000 === 0 || (km > 11500 && km % 12000 <= 500)) {
+                tipo = "Revisión Estándar Completa";
+                tareas = ["Cambio de Aceite de Motor y Filtro", "Sustitución o limpieza de Filtro de Aire", "Inspección de pastillas de freno", "Verificación de líquido refrigerante"];
+            } else {
+                tipo = "Inspección de Seguridad Intermedia";
+                tareas = ["Verificar nivel de aceite", "Engrase y tensión de la cadena", "Comprobación de presión y desgaste de neumáticos", "Verificar funcionamiento de luces y mandos"];
+            }
+
+            document.getElementById('resTitulo').textContent = tipo;
+            document.getElementById('resSubtitulo').textContent = `Cálculo basado en el rango de los ${km} km`;
+            
+            tareas.forEach(t => {
+                const li = document.createElement('li');
+                li.className = "flex items-start gap-3 text-sm text-slate-300";
+                li.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i> <span>${t}</span>`;
+                lista.appendChild(li);
+            });
+            lucide.createIcons();
+        });
+
+        // --- LÓGICA DE INSTALACIÓN Y AUTO-ACTUALIZACIÓN (PWA) ---
+        let eventoInstalacion;
+        const btnInstalar = document.getElementById('btnInstalar');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            eventoInstalacion = e;
+            btnInstalar.classList.remove('hidden');
+        });
+
+        btnInstalar.addEventListener('click', async () => {
+            if (eventoInstalacion) {
+                eventoInstalacion.prompt();
+                const { outcome } = await eventoInstalacion.userChoice;
+                if (outcome === 'accepted') btnInstalar.classList.add('hidden');
+            }
+        });
+
+        // Registrar el Service Worker que controla la caché y actualizaciones automáticas
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').then(reg => {
+                    // Detecta si hay una nueva versión del código en el servidor
+                    reg.onupdatefound = () => {
+                        const nuevoSW = reg.installing;
+                        nuevoSW.onstatechange = () => {
+                            if (nuevoSW.state === 'installed' && navigator.serviceWorker.controller) {
+                                // Hay código nuevo. Se le avisa al usuario o se recarga automático
+                                window.location.reload(); 
+                            }
+                        };
+                    };
+                });
+            });
+        }
+    </script>
+</body>
+</html>
